@@ -18,7 +18,7 @@ def frontend_dist(settings, tmp_path):
 def test_front_routes_return_index(anon_client, frontend_dist, path):
     res = anon_client.get(path)
     assert res.status_code == 200
-    assert b'<div id=root>' in b"".join(res.streaming_content)
+    assert b'<div id=root>' in res.content
     assert res["Cache-Control"] == "no-cache"
 
 

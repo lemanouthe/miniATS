@@ -4,7 +4,7 @@ name: mini-ats-dev
 services:
   api:
     build: ./backend
-    command: sh -c "python manage.py migrate && python manage.py seed_demo && python manage.py runserver 0.0.0.0:8000"
+    command: sh -c "python manage.py migrate && python manage.py seed_demo && uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload"
     env_file: ./backend/.env
     environment:
       DATABASE_HOST: host.docker.internal

@@ -10,8 +10,8 @@ les règles de cohabitation.
 
 - Projet Docker Compose nommé **`mini-ats`** (épinglé via `name:` dans
   `docker-compose.prod.yml`) : ressources préfixées `mini-ats-*` / `mini-ats_*`.
-- **Un seul conteneur** `mini-ats-api` : gunicorn sert l'API, l'admin et le
-  front React (même domaine, donc pas de CORS). Statiques servis par WhiteNoise.
+- **Un seul conteneur** `mini-ats-api` : gunicorn (workers uvicorn, en ASGI) sert l'API, l'admin,
+  le serveur MCP (`/api/mcp/`) et le front React (même domaine, donc pas de CORS). Statiques servis par WhiteNoise.
 - **Aucun port hôte publié**, **pas de Redis**, **pas de Postgres** : la base est le
   Postgres déjà présent sur le serveur.
 - Domaine dédié `miniats.lemanouthe.com`, déclaré via `VIRTUAL_HOST` auprès de nginx-proxy

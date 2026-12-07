@@ -52,8 +52,8 @@ config: ## Affiche les variables d'environnement, leur source et leur valeur eff
 
 # --- Développement --------------------------------------------------------
 
-back: ## Lance l'API sur http://localhost:8000
-	$(MANAGE) runserver
+back: ## Lance l'API (ASGI, avec /api/mcp/) sur http://localhost:8000
+	cd backend && $(VENV)/bin/uvicorn config.asgi:application --port 8000 --reload
 
 front: ## Lance le front sur http://localhost:5173
 	$(NPM) run dev

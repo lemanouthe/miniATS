@@ -1,4 +1,5 @@
 import os
+import warnings
 from datetime import timedelta
 from pathlib import Path
 
@@ -113,6 +114,12 @@ def _whitenoise_immutable(path, url):
 
 WHITENOISE_IMMUTABLE_FILE_TEST = _whitenoise_immutable
 
+# En ASGI, WhiteNoise renvoie des fichiers via un itérateur synchrone : Django le lit
+# dans un thread et le signale. Comportement attendu, sans impact pour des fichiers statiques.
+warnings.filterwarnings(
+    "ignore", message="StreamingHttpResponse must consume synchronous iterators", category=Warning
+)
+
 SERVE_MEDIA = DEBUG or env_bool("SERVE_MEDIA", True)
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -150,4 +157,6 @@ LOGGING = {
     "disable_existing_loggers": False,
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "root": {"handlers": ["console"], "level": os.environ.get("DJANGO_LOG_LEVEL", "INFO")},
+    # SDK MCP en mode stateless : une ligne « Terminating session » par appel
+    "loggers": {"mcp.server.streamable_http": {"level": "WARNING"}},
 }

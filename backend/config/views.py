@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import connection
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 
 
 def health(request):
@@ -15,6 +15,7 @@ def spa_index(request):
     index = settings.FRONTEND_DIST / "index.html"
     if not index.is_file():
         raise Http404("Front non buildé.")
-    response = FileResponse(index.open("rb"), content_type="text/html; charset=utf-8")
+    # Petit fichier : réponse simple (un FileResponse est un itérateur synchrone, que Django signale en ASGI).
+    response = HttpResponse(index.read_bytes(), content_type="text/html; charset=utf-8")
     response["Cache-Control"] = "no-cache"
     return response

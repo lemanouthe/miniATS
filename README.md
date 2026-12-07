@@ -38,13 +38,13 @@ make ci        # lint + tests + build + contrôle des migrations, comme la CI
 
 Ouvrir http://localhost:5173 et se connecter avec **demo@example.com / demo12345** (12 candidatures d'exemple).
 
-Sans Docker, avec le venv du dossier parent : `source ../venv/bin/activate && cd backend && python manage.py migrate && python manage.py seed_demo && python manage.py runserver`.
+Sans Docker, avec le venv du dossier parent : `source ../venv/bin/activate && cd backend && python manage.py migrate && python manage.py seed_demo && uvicorn config.asgi:application --reload --port 8000`.
 
 L'admin Django est sur http://localhost:8000/admin/ (créer un compte avec `docker compose exec api python manage.py createsuperuser`).
 
 ## Mise en ligne
 
-En production, **une seule image Docker** ([Dockerfile](Dockerfile) à la racine) contient l'API, l'admin et le front React buildé. Gunicorn sert le tout sur un même domaine (pas de CORS), WhiteNoise sert les fichiers statiques, et le conteneur se place derrière le nginx-proxy du serveur partagé, sans publier de port.
+En production, **une seule image Docker** ([Dockerfile](Dockerfile) à la racine) contient l'API, l'admin et le front React buildé. Gunicorn (workers uvicorn, en ASGI) sert le tout sur un même domaine (pas de CORS), WhiteNoise sert les fichiers statiques, et le conteneur se place derrière le nginx-proxy du serveur partagé, sans publier de port.
 
 - Push sur `main` : tests, puis image publiée sur GHCR, puis `.env` de production généré depuis les secrets GitHub, puis déploiement par SSH avec vérifications préalables (`deploy/precheck.sh`) et attente du healthcheck (`/api/health/`).
 - Tester l'image de production en local : `make prod-run`, puis http://localhost:8001.
