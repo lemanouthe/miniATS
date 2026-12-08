@@ -86,6 +86,7 @@ La commande signale aussi les variables du `.env` que le projet n'utilise pas, s
 - Page de détail, suppression avec confirmation, notifications (`Snackbar`)
 - Page « Mon profil » : photo (envoi, remplacement, retrait), nom, poste recherché, téléphone, ville, LinkedIn, présentation ; avatar et menu du compte dans la barre du haut
 - États de chargement (squelettes), d'erreur (avec « Réessayer ») et vides (avec appel à l'action) gérés partout
+- Serveur MCP sur `/api/mcp` : Claude et ChatGPT peuvent consulter, ajouter, modifier et supprimer les candidatures de l'utilisateur, après connexion OAuth 2.1 (voir [deploy/README.md](deploy/README.md#connecteurs-mcp-claude-chatgpt-et-oauth))
 
 ## API
 

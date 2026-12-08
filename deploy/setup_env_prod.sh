@@ -29,6 +29,8 @@ DJANGO_DEBUG=False
 DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
 DJANGO_ALLOWED_HOSTS=miniats.lemanouthe.com,localhost
 CSRF_TRUSTED_ORIGINS=https://miniats.lemanouthe.com
+# URL publique : serveur MCP et OAuth (connecteurs Claude, ChatGPT)
+PUBLIC_URL=https://miniats.lemanouthe.com
 
 # --- Sécurité HTTPS (derrière nginx-proxy) ---
 SECURE_SSL_REDIRECT=True

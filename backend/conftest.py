@@ -1,4 +1,5 @@
 import io
+import secrets
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -66,3 +67,32 @@ def make_image():
         Image.new("RGB", size, "blue").save(buf, format="PNG")
         return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
     return make
+
+
+@pytest.fixture
+def make_mcp_token(user):
+    """Jeton OAuth comme ceux émis aux connecteurs (haché en base). Renvoie la valeur brute."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from oauth2_provider.models import AccessToken, set_token_value
+    from oauth2_provider.models import Application as OAuthClient
+
+    client = OAuthClient.objects.create(
+        name="Claude", client_type="public", authorization_grant_type="authorization-code",
+        redirect_uris="https://claude.ai/api/mcp/auth_callback",
+    )
+
+    def make(owner=None, scope="applications:read applications:write", expires_in=3600, resource=None):
+        raw = secrets.token_urlsafe(32)
+        token = AccessToken(user=owner or user, application=client, scope=scope,
+                            expires=timezone.now() + timedelta(seconds=expires_in), resource=resource or [])
+        set_token_value(token, raw)
+        token.save()
+        return raw
+    return make
+
+
+@pytest.fixture
+def mcp_token(make_mcp_token):
+    return make_mcp_token()

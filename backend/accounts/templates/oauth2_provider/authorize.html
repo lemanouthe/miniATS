@@ -1,0 +1,27 @@
+{% extends "oauth/base.html" %}
+{% block title %}Autoriser l'accès · Mini ATS{% endblock %}
+{% block content %}
+  {% if error %}
+    <h1>Demande refusée</h1>
+    <div class="errors" role="alert">{{ error.description|default:error.error }}</div>
+    <p>Relancez la connexion depuis l'application qui vous a envoyé ici.</p>
+  {% else %}
+    <h1>Autoriser {{ application.name|default:"cette application" }} à accéder à Mini ATS ?</h1>
+    <p>{{ application.name|default:"L'application" }} pourra :</p>
+    <ul class="scopes">
+      {% for scope in scopes_descriptions %}<li>{{ scope }}</li>{% endfor %}
+    </ul>
+
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}{% if field.is_hidden %}{{ field }}{% endif %}{% endfor %}
+      {% if form.non_field_errors %}<div class="errors" role="alert">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+      <div class="actions">
+        <button type="submit">Refuser</button>
+        <button type="submit" name="allow" value="Autoriser" class="primary">Autoriser</button>
+      </div>
+    </form>
+
+    <p class="who">Connecté en tant que {{ request.user.email }}.</p>
+  {% endif %}
+{% endblock %}

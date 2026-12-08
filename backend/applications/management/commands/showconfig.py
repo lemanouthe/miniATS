@@ -34,6 +34,8 @@ VARIABLES = [
     ("SESSION_COOKIE_SECURE", "Sécurité", lambda s: s.SESSION_COOKIE_SECURE),
     ("CSRF_COOKIE_SECURE", "Sécurité", lambda s: s.CSRF_COOKIE_SECURE),
     ("SECURE_CONTENT_TYPE_NOSNIFF", "Sécurité", lambda s: s.SECURE_CONTENT_TYPE_NOSNIFF),
+    ("PUBLIC_URL", "OAuth", lambda s: s.PUBLIC_URL),
+    ("OAUTH_REDIRECT_URIS", "OAuth", lambda s: ", ".join(s.OAUTH_REDIRECT_URIS)),
     ("SERVE_MEDIA", "Fichiers", lambda s: s.SERVE_MEDIA),
     ("FRONTEND_DIST", "Fichiers", lambda s: f"{s.FRONTEND_DIST}{'' if s.FRONTEND_DIST.is_dir() else ' (absent)'}"),
     # lues par l'entrypoint

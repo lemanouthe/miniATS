@@ -24,6 +24,7 @@ jobs:
     env:
       DATABASE_URL: postgres://ats:ats@localhost:5432/ats
       DJANGO_SECRET_KEY: ci-only-secret-key
+      PUBLIC_URL: http://testserver
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

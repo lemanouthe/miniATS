@@ -1,0 +1,23 @@
+{% extends "oauth/base.html" %}
+{% block title %}Connexion · Mini ATS{% endblock %}
+{% block content %}
+  <h1>Connectez-vous</h1>
+  <p>Connectez-vous à votre compte Mini ATS pour autoriser l'accès à vos candidatures.</p>
+
+  {% if locked %}
+    <div class="errors" role="alert">Trop de tentatives. Réessayez dans 15 minutes.</div>
+  {% elif form.errors %}
+    <div class="errors" role="alert">Email ou mot de passe incorrect.</div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <label for="id_username">Email</label>
+    <input type="email" name="username" id="id_username" value="{{ form.username.value|default:'' }}"
+           autocomplete="email" required autofocus>
+    <label for="id_password">Mot de passe</label>
+    <input type="password" name="password" id="id_password" autocomplete="current-password" required>
+    <div class="actions"><button type="submit" class="primary">Se connecter</button></div>
+  </form>
+{% endblock %}

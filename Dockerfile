@@ -29,7 +29,7 @@ COPY backend/ .
 COPY --from=frontend /frontend/dist ${FRONTEND_DIST}
 COPY deploy/entrypoint.sh /entrypoint.sh
 
-RUN DJANGO_SECRET_KEY=build-only DATABASE_URL=sqlite:////tmp/build.sqlite3 \
+RUN DJANGO_SECRET_KEY=build-only PUBLIC_URL=http://build DATABASE_URL=sqlite:////tmp/build.sqlite3 \
         python manage.py collectstatic --noinput \
     && mkdir -p /app/media \
     && chown -R app:app /app/media \

@@ -35,8 +35,10 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "corsheaders",
+    # avant oauth2_provider : surcharge de son template de consentement
     "accounts",
     "applications",
+    "oauth2_provider",
 ]
 
 MIDDLEWARE = [
@@ -140,6 +142,66 @@ SIMPLE_JWT = {
 }
 
 CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
+
+# --- OAuth 2.1 pour les connecteurs MCP (Claude, ChatGPT) ---
+# URL publique du site : identifiant de la ressource MCP (RFC 9728) et émetteur des jetons.
+# Doit correspondre à l'URL que Claude ou ChatGPT utilisent (derrière nginx-proxy : https).
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "http://localhost:8000" if DEBUG else "").rstrip("/")
+if not PUBLIC_URL:
+    raise ImproperlyConfigured("PUBLIC_URL est obligatoire quand DJANGO_DEBUG vaut 0 (ex. https://miniats.example.com).")
+
+# Page de connexion du flux OAuth (rendue côté serveur, pas par le front React)
+LOGIN_URL = "/oauth/login/"
+
+# Seules ces URL de retour peuvent être enregistrées (enregistrement dynamique ouvert à tous).
+# « * » final : préfixe. Les adresses de bouclage (localhost, 127.0.0.1) sont toujours acceptées.
+OAUTH_REDIRECT_URIS = env_list(
+    "OAUTH_REDIRECT_URIS",
+    "https://claude.ai/api/mcp/auth_callback,"
+    "https://claude.com/api/mcp/auth_callback,"
+    "https://chatgpt.com/connector_platform_oauth_redirect,"
+    "https://chatgpt.com/connector/oauth/*",
+)
+
+MCP_SCOPES = {
+    "applications:read": "Consulter vos candidatures et votre profil",
+    "applications:write": "Ajouter, modifier et supprimer vos candidatures",
+}
+
+OAUTH2_PROVIDER = {
+    "SCOPES": MCP_SCOPES,
+    "DEFAULT_SCOPES": list(MCP_SCOPES),
+    "PKCE_REQUIRED": True,
+    "ACCESS_TOKEN_EXPIRE_SECONDS": 3600,
+    "REFRESH_TOKEN_EXPIRE_SECONDS": 30 * 24 * 3600,
+    "ROTATE_REFRESH_TOKEN": True,
+    "REFRESH_TOKEN_REUSE_PROTECTION": True,
+    # Pas de nouvel écran de consentement si l'utilisateur a déjà autorisé ce client
+    "REQUEST_APPROVAL_PROMPT": "auto",
+    # http uniquement pour le bouclage (filtré à l'enregistrement), port libre (RFC 8252)
+    "ALLOWED_REDIRECT_URI_SCHEMES": ["https", "http"],
+    "ALLOW_LOCALHOST_LOOPBACK": True,
+    # Enregistrement dynamique (RFC 7591), filtré par accounts.oauth.ConnectorRegistrationView
+    "DCR_ENABLED": True,
+    "DCR_REGISTRATION_PERMISSION_CLASSES": ("oauth2_provider.dcr.AllowAllDCRPermission",),
+    # Métadonnées (RFC 8414) : uniquement le flux autorisation + PKCE
+    "OAUTH2_RESPONSE_TYPES_SUPPORTED": ["code"],
+    "OAUTH2_GRANT_TYPES_SUPPORTED": ["authorization_code", "refresh_token"],
+    "OAUTH2_TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED": ["none", "client_secret_basic", "client_secret_post"],
+    "OAUTH2_PROTECTED_RESOURCE_NAME": "Mini ATS",
+    # RFC 9700 (bonnes pratiques OAuth) :
+    "COMPLIANT_BCP_RFC9700_IMPLICIT_GRANT": True,
+    "COMPLIANT_BCP_RFC9700_PASSWORD_GRANT": True,
+    "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,  # S256 seulement
+    "COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT": True,  # jeton jamais dans l'URL
+    "COMPLIANT_BCP_RFC9700_TOKEN_STORAGE": True,  # jetons hachés en base
+    # Paramètre iss (RFC 9207) : exigé par ChatGPT pour son URL de retour stable
+    "COMPLIANT_BCP_RFC9700_AUTHZ_RESPONSE_ISS": True,
+    "COMPLIANT_BCP_RFC9700_REFRESH_TOKEN": True,
+    "COMPLIANT_BCP_RFC9700_PKCE_REQUIRED": True,
+}
+# « http autorisé en redirect_uri » : voulu, limité au bouclage par accounts.oauth.redirect_uri_allowed
+SILENCED_SYSTEM_CHECKS = ["oauth2_provider.W008"]
 
 # --- HTTPS (derrière nginx-proxy) ---
 SECURE_PROXY_SSL_HEADER = env_pair(

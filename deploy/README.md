@@ -155,6 +155,65 @@ docker compose -f docker-compose.prod.yml exec mini-ats-api python manage.py cre
 
 ---
 
+## Connecteurs MCP (Claude, ChatGPT) et OAuth
+
+Le serveur MCP est sur `https://miniats.lemanouthe.com/api/mcp/`. Claude et ChatGPT s'y
+connectent en OAuth 2.1 : Mini ATS est lui-même le serveur d'autorisation
+(django-oauth-toolkit). Rien n'est à configurer côté serveur : les clients s'enregistrent tout
+seuls. Seule `PUBLIC_URL` (dans `setup_env_prod.sh`) doit valoir exactement
+`https://miniats.lemanouthe.com` ; le precheck le vérifie.
+
+**Brancher un client** (URL à saisir : `https://miniats.lemanouthe.com/api/mcp`) :
+- **Claude** : Paramètres → Connecteurs → *Ajouter un connecteur personnalisé* → URL → *Connecter*.
+- **ChatGPT** : Paramètres → Applications (mode développeur) → *Créer* → URL, authentification
+  OAuth.
+
+Une page Mini ATS s'ouvre : connexion avec son compte, puis *Autoriser*. Chaque utilisateur ne
+voit que ses propres candidatures.
+
+**Outils exposés** (`backend/applications/mcp_tools.py`, mêmes règles que l'API) :
+
+| Outil | Scope | Rôle |
+|---|---|---|
+| `list_applications` | lecture | liste filtrée (statut, recherche, dates), triée, paginée |
+| `get_application` | lecture | détail d'une candidature |
+| `get_stats` | lecture | nombre par statut, total, ajouts des 30 derniers jours |
+| `get_profile` | lecture | profil de l'utilisateur |
+| `search`, `fetch` | lecture | recherche approfondie de ChatGPT (noms et formats imposés) |
+| `create_application` | écriture | ajouter une candidature |
+| `update_application` | écriture | modifier les champs fournis |
+| `delete_application` | écriture | supprimer (marqué destructif : le client demande confirmation) |
+
+**Tester à la main** :
+`npx @modelcontextprotocol/inspector` → transport *Streamable HTTP*, URL ci-dessus, puis
+*Open Auth Settings* → *Quick OAuth Flow*.
+
+| URL | Rôle |
+|---|---|
+| `/.well-known/oauth-authorization-server` | métadonnées du serveur OAuth (RFC 8414) |
+| `/.well-known/oauth-protected-resource/api/mcp` | métadonnées de la ressource MCP (RFC 9728) |
+| `/oauth/register/` | enregistrement dynamique des clients (RFC 7591) |
+| `/oauth/authorize/`, `/oauth/token/`, `/oauth/revoke_token/` | flux code + PKCE (S256), jetons, révocation |
+| `/oauth/login/` | page de connexion du flux (email et mot de passe Mini ATS) |
+
+- **Scopes** : `applications:read` (lecture) et `applications:write` (création, modification,
+  suppression).
+- **Durée des jetons** : 1 h pour l'accès, 30 jours pour le rafraîchissement (avec rotation).
+  Les jetons sont hachés en base.
+- **URL de retour autorisées** (`OAUTH_REDIRECT_URIS`, valeurs par défaut dans `settings.py`) :
+  celles de Claude et de ChatGPT, plus les adresses locales (`localhost`, `127.0.0.1`) pour Claude
+  Code ou MCP Inspector. Un enregistrement refusé apparaît dans les logs
+  (`Enregistrement OAuth refusé, redirect_uris non autorisées : …`). Si le client est légitime,
+  ajouter son URL à `OAUTH_REDIRECT_URIS`.
+- **Limites** : 20 enregistrements par heure et par IP. La connexion est bloquée 15 minutes après
+  10 échecs pour un même email (compteurs par worker).
+- **Révoquer un accès** : admin Django → *Django OAuth Toolkit* → *Access tokens* et
+  *Refresh tokens* (ou supprimer l'application cliente).
+- **Purger les jetons expirés** (de temps en temps) :
+  `docker compose -f docker-compose.prod.yml exec mini-ats-api python manage.py cleartokens`
+
+---
+
 ## Règles pour ne rien casser
 
 **À NE PAS faire sur ce serveur partagé** (portée globale, tous projets) :

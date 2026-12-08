@@ -104,6 +104,7 @@ prod-run: prod-build ## Teste l'image de production sur http://localhost:8001 (b
 	-docker rm -f mini-ats-prod-local >/dev/null 2>&1
 	docker run -d --name mini-ats-prod-local --env-file backend/.env \
 		-e DJANGO_DEBUG=0 -e DATABASE_HOST=host.docker.internal -e DJANGO_ALLOWED_HOSTS=localhost \
+		-e PUBLIC_URL=http://localhost:8001 \
 		-p 8001:8000 mini-ats:local
 	@echo "Image de production sur http://localhost:8001 (arrêt : make prod-stop)"
 

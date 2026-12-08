@@ -19,7 +19,7 @@ if [ -f .env ]; then ok ".env présent"; else fail ".env absent (généré par l
 [ -f "$COMPOSE_FILE" ] && ok "$COMPOSE_FILE présent" || fail "$COMPOSE_FILE absent"
 
 env_value() { grep -E "^$1=" .env 2>/dev/null | tail -1 | cut -d= -f2- | sed -E "s/^'(.*)'$/\1/"; }
-for var in IMAGE DJANGO_SECRET_KEY DJANGO_ALLOWED_HOSTS POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_HOST; do
+for var in IMAGE DJANGO_SECRET_KEY DJANGO_ALLOWED_HOSTS PUBLIC_URL POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_HOST; do
     value="$(env_value "$var")"
     if [ -z "$value" ] || [[ "$value" == *"<"* ]] || [ "$value" = "a-generer" ]; then
         fail "$var non renseigné dans .env"
@@ -65,6 +65,12 @@ if config="$(docker compose -f "$COMPOSE_FILE" config 2>&1)"; then
         ok "DJANGO_ALLOWED_HOSTS contient $DOMAIN"
     else
         fail "DJANGO_ALLOWED_HOSTS ($allowed) ne contient pas $DOMAIN : Django répondrait 400"
+    fi
+    public_url="$(service_env PUBLIC_URL)"
+    if [ -n "$DOMAIN" ] && [ "${public_url%/}" = "https://$DOMAIN" ]; then
+        ok "PUBLIC_URL : $public_url"
+    else
+        fail "PUBLIC_URL ($public_url) différent de https://$DOMAIN : les connecteurs MCP échoueraient"
     fi
 else
     fail "docker compose config échoue : $config"
